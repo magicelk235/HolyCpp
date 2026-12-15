@@ -378,17 +378,15 @@
     ?newPool %?ignored
     %assign %?i 1
     %rep %count(%[%?tuple])
-        %ifnum %sel(%?i,%?tuple)
-            ?pooladd %?ignored,%sel(%?i,%?tuple)
-        %elifnum ?group(%sel(%?i,%?tuple))
-            ?pooladd %?ignored,?group(%sel(%?i,%?tuple))
+        %ifnum %sel(%?i,%[%?tuple])
+            ?pooladd %?ignored,%sel(%?i,%[%?tuple])
+        %elifnum ?group(%sel(%?i,%[%?tuple]))
+            ?pooladd %?ignored,?group(%sel(%?i,%[%?tuple]))
         %endif
         %assign %?i %?i+1
     %endrep
 
-    retm 0
-
-    ; trying to alloc a register for the suggested scratch
+    ; trying to alloc a register from the suggested scratch
     %assign %?foundReg 0
     %ifnidn %2,0
         %assign %?i 1
@@ -396,6 +394,7 @@
             %xdefine %?r %sel(%?i,%2)
             %if ?isReg(%?r)
                 %if !?poolin(%?ignored,?group(%?r))
+                    %assign %?foundReg 1
                     retm ?reg(%3,?group(%?r))
                     %exitrep
                 %endif
@@ -404,7 +403,7 @@
         %endrep
     %endif
 
-    %ifnidn __1,0
+    %if %?foundReg
         %exitmacro
     %endif
 
