@@ -23,7 +23,7 @@
 %endmacro
 
 %define ?listlen(listName) ?merge(__list@len@, listName)
-%define ?listIndex(listName,i) %cond(i>=0,?merge(?merge(?merge(__list@, i), @), listName),?merge(?merge(?merge(__list@, %eval(?listlen(listName)+i)), @), listName))
+%define ?listIndex(listName,=i) %cond(i>=0,?merge(?merge(?merge(__list@, i), @), listName),?merge(?merge(?merge(__list@, %eval(?listlen(listName)+i)), @), listName))
 %define ?islist(listName) %isnum(?listlen(listName))
 %define ?listpeek(listName) ?listIndex(listName,listIndex)
 
@@ -31,7 +31,7 @@
 ; ?listsetindex(list,index,data)
 %macro ?listsetindex 3
     %if %2>=0
-        %xdefine __list@%2@%1 %3
+        %xdefine __list@%[%2]@%[%1] %3
         %if %2>=?listlen(%1)
             %assign __list@len@%1 %2+1
         %endif
@@ -60,7 +60,7 @@
 ; ?listsetpeek(list,data)
 %macro ?listsetpeek 2
     %assign %?index ?listlen(%1)-1
-    ?listsetindex %?index,%2
+    ?listsetindex %1,%?index,%2
 %endmacro
 
 ; remove and shifts
@@ -68,7 +68,8 @@
 %macro ?listrmsh 2
     %assign %?i %2
     %rep ?listlen(%1)-%?i-1
-        ?listsetindex %1,%?i,?listIndex(%1,%eval(%?i+1))
+        ?listsetindex %1,%?i,?listIndex(%1,%?i+1)
+        %assign %?i %?i+1
     %endrep
     %assign __list@len@%[%1] ?listlen(%1)-1
 %endmacro
@@ -109,9 +110,10 @@
 ; ?listdelete(list)
 %macro ?listdelete 1
     %if ?islist(%1)
-        %assign %?i 1
+        %assign %?i 0
         %rep ?listlen(%1)
             %undef __list@%[%?i]@%[%1]
+            %assign %?i %?i+1
         %endrep
         %undef __list@len@%[%1]
     %endif
