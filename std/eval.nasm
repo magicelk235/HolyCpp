@@ -1,8 +1,8 @@
 ; push rbp temp frame (extends locals inside proc, creates new frame outside)
-; startTempBp
-%macro startTempBp 0
+; ?startTempBp
+%macro ?startTempBp 0
     %if inProc
-        %assign tempRbpOffset locals(procName)+heldSize(procName)
+        %assign tempRbpOffset ?locals(procName)+?heldSize(procName)
     %else
         %assign tempRbpOffset 0
         push rbp
@@ -12,35 +12,35 @@
 %endmacro
 
 ; tear down rbp temp frame
-; endTempBp
-%macro endTempBp 0
+; ?endTempBp
+%macro ?endTempBp 0
     add rsp,allocateTempBp
     %if !inProc
         pop rbp
     %endif
 %endmacro
 
-; alloctbp(name, type, depth, shape, data)
-%macro alloctbp 5
-    listToTuple %4
-    newRef %1,0,%2,%3,__1
+; ?alloctbp(name, type, depth, shape, data)
+%macro ?alloctbp 5
+    ?listToTuple %4
+    ?newRef %1,0,%2,%3,__1
 
-    %assign tempRbpOffset tempRbpOffset+totalSize(%1)
+    %assign tempRbpOffset tempRbpOffset+?totalSize(%1)
     %xdefine __ref@addr@%[%1] rbp-tempRbpOffset
 %endmacro
 
 ; reset rsp-relative temp offset
-; startTempSp
-%macro startTempSp 0
+; ?startTempSp
+%macro ?startTempSp 0
     %assign tempSpOffset 0
 %endmacro
 
-; alloctsp(name, type, depth, shape, data)
-%macro alloctsp 5
-    listToTuple %4
-    newRef %1,0,%2,%3,__1
+; ?alloctsp(name, type, depth, shape, data)
+%macro ?alloctsp 5
+    ?listToTuple %4
+    ?newRef %1,0,%2,%3,__1
 
-    %assign tempSpOffset tempSpOffset+totalSize(%1)
+    %assign tempSpOffset tempSpOffset+?totalSize(%1)
     %xdefine __ref@addr@%[%1] rsp-tempSpOffset
 %endmacro
 
@@ -48,28 +48,28 @@
 
 %assign didStartTemp 0
 
-; startTemp(type)
-%macro startTemp 1
+; ?startTemp(type)
+%macro ?startTemp 1
     %assign didStartTemp 1
     %ifidn %1,tbp
-        startTempBp
+        ?startTempBp
     %else
-        startTempSp
+        ?startTempSp
     %endif
 %endmacro
 
-; endTemp(type)
-%macro endTemp 1
+; ?endTemp(type)
+%macro ?endTemp 1
     %assign didStartTemp 0
     %ifidn %1,tbp
-        endTempBp
+        ?endTempBp
     %endif
 %endmacro
 
 ; checks if a token is operator
-; isOperator(token)
-%macro isOperator 1
-    toStr %1
+; ?isOperator(token)
+%macro ?isOperator 1
+    ?toStr %1
     
     %ifidn __1,"+"
         retm 1
@@ -106,11 +106,11 @@
     %endif
 %endmacro
 
-; isSymbol(token) -> bool (operator or ":")
-%macro isSymbol 1
-    toStr %1
+; ?isSymbol(token) -> bool (operator or ":")
+%macro ?isSymbol 1
+    ?toStr %1
     %xdefine %?token __1
-    isOperator %?token
+    ?isOperator %?token
     %if __1
         retm 1
     %elifidn %?token,":"
@@ -120,8 +120,8 @@
     %endif
 %endmacro
 
-; hasOperator(expression) -> bool
-%macro hasOperator 1
+; ?hasOperator(expression) -> bool
+%macro ?hasOperator 1
     %xdefine %?str %str(%1)
 
 
@@ -132,7 +132,7 @@
 
     %rep %?len
         %substr %?sub %?str %?i,1
-        updateStringType %?sub,%?stringType
+        ?updateStringType %?sub,%?stringType
         %if __1!=%?stringType ; entering/leaving a string
             %assign %?stringLen 0
         %endif
@@ -144,7 +144,7 @@
                 %exitrep
             %endif
         %else
-            isOperator %?sub
+            ?isOperator %?sub
             %if __1
                 retm 1
                 %exitrep
@@ -156,11 +156,11 @@
 %endmacro
 
 
-; findOperator1Operand(expression,operator,ignoreDigits) -> index,streak
-%macro findOperator1Operand 3
-    toStr %1
+; ?findOperator1Operand(expression,operator,ignoreDigits) -> index,streak
+%macro ?findOperator1Operand 3
+    ?toStr %1
     %xdefine %?str1 __1
-    toStr %2
+    ?toStr %2
     %xdefine %?str2 __1
 
     %assign %?stringType 0
@@ -178,7 +178,7 @@
     %endif
     %rep %?loopTimes
         %substr %?sub %?str1 %?i,%?lenStr2
-        updateStringType %?sub,%?stringType
+        ?updateStringType %?sub,%?stringType
         %assign %?stringType __1
         %if !%?stringType
             %ifidni %?sub,%?str2
@@ -186,7 +186,7 @@
                 %substr %?after %?str1 %?i+%?lenStr2,1
                 %substr %?afterAfter %?str1 %?i+%?lenStr2+1,1
                 %assign %?isAfterNum (%isidn(%?after,"-")&&isStringDigit(%?afterAfter))
-                isOperator %?after
+                ?isOperator %?after
                 %if !__1 || %?isAfterNum
                     ; if operator at start its 1-Operand Operator
                     %if %?i==1
@@ -197,7 +197,7 @@
                     %else
                        ; check if before the operator theres another one, 1-2 -> "-" is 2 operands,1&!1 -> "!" is 1 operand
                         %substr %?before %?str1 %?i-1,1
-                        isSymbol %?before
+                        ?isSymbol %?before
                         %if __1
                             %if !(%3&&(isStringDigit(%?after)||%?isAfterNum))
                                 retm %eval(%?i-1),%?streak
@@ -217,11 +217,11 @@
     %endrep 
 %endmacro
 
-; findOperator2Operands(expression,operator,ignoreDigits)
-%macro findOperator2Operands 3
-    toStr %1
+; ?findOperator2Operands(expression,operator,ignoreDigits)
+%macro ?findOperator2Operands 3
+    ?toStr %1
     %xdefine %?str1 __1
-    toStr %2
+    ?toStr %2
     %xdefine %?str2 __1
 
     %assign %?stringType 0
@@ -237,18 +237,18 @@
 
     %rep %?loopTimes
         %substr %?sub %?str1 %?i,%?lenStr2
-        updateStringType %?sub,%?stringType
+        ?updateStringType %?sub,%?stringType
         %assign %?stringType __1
         %if !%?stringType
             %ifidni %?sub,%?str2
                 %if %?i!=1
                     %substr %?before %?str1 %?i-1,1
-                    isOperator %?before
+                    ?isOperator %?before
                     %if !__1
                         %substr %?after %?str1 %?i+%?lenStr2,1
                         %substr %?afterAfter %?str1 %?i+%?lenStr2+1,1
                         %assign %?isAfterNum (%isidn(%?after,"-")&&isStringDigit(%?afterAfter))
-                        isOperator %?after
+                        ?isOperator %?after
                         %if !__1 ||%?isAfterNum
                             %if !(%3&&(isStringDigit(%?before)||isStringDigit(%?after)||%?isAfterNum))
                                 retm %eval(%?i-1)
@@ -265,38 +265,38 @@
 %endmacro
 
 ; count total out slots from all embedded proc calls
-; countProcCallsOuts(expression) -> count
-%macro countProcCallsOuts 1
+; ?countProcCallsOuts(expression) -> count
+%macro ?countProcCallsOuts 1
     %assign %?count 0
     %define %?expression %str(%1)
     %rep 100000
         
         
-        findInToken %?expression,(
+        ?findInToken %?expression,(
         %if __1 == -1
             %exitrep
         %endif
 
         %assign %?index __1
-        subString %?expression,%eval(%?index-1),%?index
+        ?subString %?expression,%eval(%?index-1),%?index
         %xdefine %?before __1
-        isOperator __1
-        %if !(__1||isEmpty(%?before))
-            getLOperand %tok(%?expression),%?index,1
-            %assign %?count %?count+outs(__1)/8
+        ?isOperator __1
+        %if !(__1||?isEmpty(%?before))
+            ?getLOperand %tok(%?expression),%?index,1
+            %assign %?count %?count+?outs(__1)/8
         %endif
 
-        subString %?expression,%eval(%?index+1)
+        ?subString %?expression,%eval(%?index+1)
         %xdefine %?expression __1
     %endrep    
     retm %?count
 %endmacro
 
-; containsProcCall(expression)
-%macro containsProcCall 1
+; ?containsProcCall(expression)
+%macro ?containsProcCall 1
     %define %?expression %1
     %rep 100000
-        findInToken %?expression,(
+        ?findInToken %?expression,(
         %if __1 == -1
             retm 0
             %exitrep
@@ -305,8 +305,8 @@
         %assign %?index __1
         subToken %?expression,%eval(%?index-1),%?index
         %xdefine %?before __1
-        isOperator __1
-        %if !(__1||isEmpty(%?before))
+        ?isOperator __1
+        %if !(__1||?isEmpty(%?before))
             retm 1
             %exitrep
         %endif
@@ -316,27 +316,27 @@
     %endrep    
 %endmacro
 
-; getROperand(token,operatorIndex,operatorSize)-> rightOperand,expression,stop
-%macro getROperand 3
+; ?getROperand(token,operatorIndex,operatorSize)-> rightOperand,expression,stop
+%macro ?getROperand 3
     %assign %?size %3
 
-    tokenLen %1
+    ?tokenLen %1
     %assign %?max __1
 
     %assign %?stringType 0
 
     %assign %?i %2+%?size+1
     %rep 100000
-        subString %str(%1),%eval(%?i-1),%?i
+        ?subString %str(%1),%eval(%?i-1),%?i
         %xdefine %?rightOperand __1
-        subString %str(%1),%?i,%eval(%?i+1)
+        ?subString %str(%1),%?i,%eval(%?i+1)
         %xdefine %?beforeRightOperand __1
         %assign %?isOperandConstNeg isStringDigit(%?beforeRightOperand)&&%isidn(%?rightOperand,"-")&&(%?i==%2+%?size+1)
 
-        updateStringType %?rightOperand,%?stringType
+        ?updateStringType %?rightOperand,%?stringType
         %assign %?stringType __1
         %if !%?stringType
-            isSymbol %?rightOperand
+            ?isSymbol %?rightOperand
             %if __1&&!%?isOperandConstNeg
                 %assign %?stop %?i-1
                 %exitrep
@@ -357,16 +357,16 @@
     retm %?rightOperand,%?expression,%?stop 
 %endmacro
 
-; getLOperand(token,operatorIndex,operatorSize)-> leftOperand,expression,start
-%macro getLOperand 3
+; ?getLOperand(token,operatorIndex,operatorSize)-> leftOperand,expression,start
+%macro ?getLOperand 3
 
     %assign %?stringType 0
     %assign %?min 0
     %assign %?i %2-1
     %rep 100000
-        subString %str(%1),%?i,%eval(%?i+1)
+        ?subString %str(%1),%?i,%eval(%?i+1)
         %xdefine %?leftOperand __1
-        subString %str(%1),%eval(%?i-1),%?i
+        ?subString %str(%1),%eval(%?i-1),%?i
         %xdefine %?beforeLeftOperand __1
 
         %if %strlen(%?beforeLeftOperand) == 1 && %strlen(%?leftOperand) == 1
@@ -374,10 +374,10 @@
         %else
             %assign %?isOperandConstNeg 0
         %endif
-        updateStringType %?leftOperand,%?stringType
+        ?updateStringType %?leftOperand,%?stringType
         %assign %?stringType __1
         %if !%?stringType
-            isSymbol %?leftOperand
+            ?isSymbol %?leftOperand
             %if %?isOperandConstNeg
                 %assign %?start %?i-1
                 %exitrep
@@ -403,9 +403,9 @@
 %endmacro
 
 ; count operators and proc call outs in expression
-; countOperators(expression) -> count
-%macro countOperators 1
-    toStr %1
+; ?countOperators(expression) -> count
+%macro ?countOperators 1
+    ?toStr %1
     %xdefine %?str __1
     %assign %?count 0
     %strlen %?len %?str
@@ -415,11 +415,11 @@
     %assign %?i 1
     %rep %?len
         %substr %?sub %?str %?i,1
-        updateStringType %?sub,%?stringType
+        ?updateStringType %?sub,%?stringType
         %assign %?count %?count+(!%?stringType&&__1==2) ; opening a double-quoted string
         %assign %?stringType __1
         %if !%?stringType
-            isOperator %?sub
+            ?isOperator %?sub
             %if __1
                 %assign %?count %?count+1
             %endif
@@ -427,18 +427,18 @@
         %assign %?i %?i+1
     %endrep
 
-    countProcCallsOuts %1
+    ?countProcCallsOuts %1
     retm %eval(%?count+__1)
 %endmacro
 
-; get2operands(token,operatorIndex,operatorSize)-> leftOperand,rightOperand,expression
-%macro get2operands 3
+; ?get2operands(token,operatorIndex,operatorSize)-> leftOperand,rightOperand,expression
+%macro ?get2operands 3
     
-    getLOperand %1,%2,%3
+    ?getLOperand %1,%2,%3
     %xdefine %?leftOperand __1
     %xdefine %?start __3
 
-    getROperand %1,%2,%3
+    ?getROperand %1,%2,%3
     %xdefine %?rightOperand __1
     %xdefine %?stop __3
 
@@ -448,18 +448,18 @@
     retm %?leftOperand,%?rightOperand,%?expression
 %endmacro
 
-; evalOperator2Operands(mainToken,operator,operatorMacro,useEvalForConst,ignore digits)
-%macro evalOperator2Operands 5
-    tokenLen %2
+; ?evalOperator2Operands(mainToken,operator,operatorMacro,useEvalForConst,ignore digits)
+%macro ?evalOperator2Operands 5
+    ?tokenLen %2
     %assign %?operatorLen __1
 
     %xdefine %?expression %1
     %rep 100000
-        findOperator2Operands %?expression,%2,%5
+        ?findOperator2Operands %?expression,%2,%5
         %if __1 == -1
             %exitrep
         %endif
-        get2operands %?expression,__1,%?operatorLen
+        ?get2operands %?expression,__1,%?operatorLen
 
         %xdefine %?operand1 __1
         %xdefine %?operand2 __2
@@ -470,14 +470,14 @@
             %assign %?value %eval(%?currentExpression)
             replaceToken %?expression,%?currentExpression,%?value
         %else
-            sizeByToken %?operand1
+            ?sizeByToken %?operand1
             %assign %?size1 __1
-            sizeByToken %?operand2
+            ?sizeByToken %?operand2
             %assign %?size2 __1
 
             %xdefine %?varName _TEV %+ varCount
         
-            new tempType sizename(__macro_max(%?size1,%?size2)) %?varName
+            new tempType ?sizename(__macro_max(%?size1,%?size2)) %?varName
 
             %3 %?operand1,%?operand2,%?varName
             replaceToken %?expression,%?currentExpression,%?varName
@@ -488,14 +488,14 @@
     retm %?expression
 %endmacro
 
-; evalOperator1Operand(mainToken,operator,operatorMacro,streakUsed,useEvalForConst,ignore digits)
-%macro evalOperator1Operand 6
-    tokenLen %2
+; ?evalOperator1Operand(mainToken,operator,operatorMacro,streakUsed,useEvalForConst,ignore digits)
+%macro ?evalOperator1Operand 6
+    ?tokenLen %2
     %assign %?operatorLen __1
     %xdefine %?expression %1
     %rep 100000
         ; searches for 1-operand operator
-        findOperator1Operand %?expression,%2,%6
+        ?findOperator1Operand %?expression,%2,%6
         %if __1 == -1
             %exitrep
         %endif
@@ -505,7 +505,7 @@
         
 
         ; gets the operand by the operator index
-        getROperand %?expression,%?operatorIndex,%?operatorLen
+        ?getROperand %?expression,%?operatorIndex,%?operatorLen
 
         %xdefine %?operand __1
         %xdefine %?currentExpression __2
@@ -537,16 +537,16 @@
 %endmacro
 
 ; find innermost group, return original (with delimiters) and inner content
-; searchGroup(expression, open, close) -> original, inner
-%macro searchGroup 3
+; ?searchGroup(expression, open, close) -> original, inner
+%macro ?searchGroup 3
     %define %?token %1
     %rep 100000
         %defstr %?strToken %?token
-        %if isEmpty(%?strToken)
+        %if ?isEmpty(%?strToken)
             retm -1,-1
             %exitrep
         %endif
-        findPare %?token,%2,%3
+        ?findPare %?token,%2,%3
         
 
         %ifidn __1,-1
@@ -560,17 +560,17 @@
         subToken %?token,%?startIndex,%?endIndex
         %xdefine %?expression __1
         
-        %if !isEmpty(%?expression)
+        %if !?isEmpty(%?expression)
             subToken %?token,%eval(%?startIndex-2),%eval(%?startIndex-1)    
             %xdefine %?sub __1 
-            isOperator %?sub
-            %if __1||isEmpty(%?sub) ; if (...)-... or -(....) replace (,)
+            ?isOperator %?sub
+            %if __1||?isEmpty(%?sub) ; if (...)-... or -(....) replace (,)
                 subToken %1,%eval(%?startIndex-1),%eval(%?endIndex+1)
                 %xdefine %?original __1
                 retm %?original,%?expression
                 %exitrep
             %else ; name(..) or name[....] dont replace []or()
-                hasOperator %?expression
+                ?hasOperator %?expression
                 %if __1 ; if has something to calculate
                     retm %?expression,%?expression
                     %exitrep
@@ -584,13 +584,13 @@
 %endmacro
 
 ; replace embedded proc calls with temp vars, emit call code
-; evalProc(expression) -> expression
-%macro evalProc 1
+; ?evalProc(expression) -> expression
+%macro ?evalProc 1
     %xdefine %?expression %1
     %assign %?outs 0
     %assign %?args 0
     %rep 100000
-        findPare %?expression,(,)
+        ?findPare %?expression,(,)
 
         %if __1==-1
             %exitrep
@@ -601,12 +601,12 @@
         
         subToken %?expression,%?startInputIndex,%?endInputIndex
         %xdefine %?input __1
-        getLOperand %?expression,%?startInputIndex,1
+        ?getLOperand %?expression,%?startInputIndex,1
 
         %xdefine %?procName __1
         %assign %?startIndex __3
 
-        %assign %?outs outs(%?procName)/8
+        %assign %?outs ?outs(%?procName)/8
 
         %assign %?startVarCount varCount
         %rep %?outs
@@ -622,14 +622,14 @@
             %assign %?i %?i+1
         %endrep
         
-        splitArrayToElements %?input
+        ?splitArrayToElements %?input
         %xdefine %?elements __1
-        %assign %?args listlen(%?elements)
+        %assign %?args ?listlen(%?elements)
         %if %?args != 0
-            %xdefine %?argArr listIndex(%?elements,0)
+            %xdefine %?argArr ?listIndex(%?elements,0)
             %assign %?i 1
             %rep %?args-1
-                %xdefine %?argArr %?argArr%+,%+listIndex(%?elements,%?i)
+                %xdefine %?argArr %?argArr%+,%+?listIndex(%?elements,%?i)
                 %assign %?i %?i+1
             %endrep
         %endif
@@ -661,8 +661,8 @@
 %assign stringCount 0
 
 ; replace string literals with const refs, emit data
-; evalString(expression) -> expression
-%macro evalString 1
+; ?evalString(expression) -> expression
+%macro ?evalString 1
     %define %?expression %str(%1)
     %rep 100000
         %assign %?startIndex -1
@@ -674,7 +674,7 @@
         %assign %?i 1
         %rep %?len
             %substr %?sub %?strExpression %?i,1
-            updateStringType %?sub,%?stringType
+            ?updateStringType %?sub,%?stringType
             %if __1==2&&!%?stringType ; opening double-quoted string
                 %assign %?startIndex %?i
             %elif !__1&&%?stringType==2 ; closing it
@@ -691,7 +691,7 @@
             %exitrep
         %endif
 
-        subString %?strExpression,%?startIndex,%?stopIndex
+        ?subString %?strExpression,%?startIndex,%?stopIndex
         %xdefine %?string __1
         %xdefine %?varName S %+ stringCount %+ S
         %assign stringCount stringCount+1
@@ -702,14 +702,14 @@
     retm %tok(%?expression)
 %endmacro
 ; compile expression, emit instructions, return result var name
-; eval(expression, ?tempType, ?forceEval) -> resultVar
-%macro eval 1-3
+; ?eval(expression, ?tempType, ?forceEval) -> resultVar
+%macro ?eval 1-3
     %assign %?forceEval 0
     %if %0==3
         %assign %?forceEval %3
     %endif
 
-    isNumber %1
+    ?isNumber %1
     %if __1&&!%?forceEval
         retm %1
         %exitmacro
@@ -717,19 +717,19 @@
 
     %define tempType tsp
     %define %?expression %1
-    isString %?expression
+    ?isString %?expression
     %if __1&&!%?forceEval
         retm %?expression
         %exitmacro
     %endif
 
-    isString %?expression
+    ?isString %?expression
     %if !__1
         clearSpaces %?expression
         %xdefine %?expression __1
     %endif
 
-    countOperators %?expression
+    ?countOperators %?expression
     %if __1==0&&!%?forceEval
         retm %?expression
         %exitmacro
@@ -737,7 +737,7 @@
     %assign allocateTempBp __1*8
 
     %if %0=1
-        containsProcCall %?expression
+        ?containsProcCall %?expression
         %if __1
             %define tempType tbp
         %else
@@ -749,13 +749,13 @@
 
     %assign varCount 0
     %assign %?recursiveCount 1
-    startTemp tempType
+    ?startTemp tempType
 
     %push
     %xdefine %$expression %?expression
     %xdefine %$original %?expression
     %rep 100000
-        searchGroup %$expression,(,)
+        ?searchGroup %$expression,(,)
         %ifnidn __1,-1
 
             %push
@@ -763,94 +763,94 @@
             %xdefine %$expression __2
             %assign %?recursiveCount %?recursiveCount+1
         %else
-            searchGroup %$expression,[,]
+            ?searchGroup %$expression,[,]
             %ifnidn __1,-1
                 %push
                 %xdefine %$original __1
                 %xdefine %$expression __2
                 %assign %?recursiveCount %?recursiveCount+1
             %else
-                evalString %$expression
+                ?evalString %$expression
                 %xdefine %$expression __1
 
-                evalProc %$expression
+                ?evalProc %$expression
                 %xdefine %$expression __1
 
-                evalOperator1Operand %$expression,@,lea,1,0,1
+                ?evalOperator1Operand %$expression,@,lea,1,0,1
                 %xdefine %$expression __1
 
-                evalOperator1Operand %$expression,~,.not,0,1,0
+                ?evalOperator1Operand %$expression,~,.not,0,1,0
                 %xdefine %$expression __1
 
-                evalOperator2Operands %$expression,**,.power,0,0
+                ?evalOperator2Operands %$expression,**,.power,0,0
                 %xdefine %$expression __1
 
-                evalOperator2Operands %$expression,*,.mul,1,0
+                ?evalOperator2Operands %$expression,*,.mul,1,0
                 %xdefine %$expression __1
 
-                evalOperator2Operands %$expression,/,.div,1,0
+                ?evalOperator2Operands %$expression,/,.div,1,0
                 %xdefine %$expression __1
 
-                evalOperator2Operands %$expression,//,.mod,1,0
+                ?evalOperator2Operands %$expression,//,.mod,1,0
                 %xdefine %$expression __1
-                evalOperator1Operand %$expression,--,.dec,0,0,1
-                %xdefine %$expression __1
-
-                evalOperator1Operand %$expression,++,.inc,0,0,0
+                ?evalOperator1Operand %$expression,--,.dec,0,0,1
                 %xdefine %$expression __1
 
-                evalOperator1Operand %$expression,-,.neg,0,1,1
+                ?evalOperator1Operand %$expression,++,.inc,0,0,0
                 %xdefine %$expression __1
 
-                evalOperator2Operands %$expression,-,.sub,1,0
+                ?evalOperator1Operand %$expression,-,.neg,0,1,1
                 %xdefine %$expression __1
 
-                evalOperator2Operands %$expression,+,.add,1,0
+                ?evalOperator2Operands %$expression,-,.sub,1,0
                 %xdefine %$expression __1
 
-                evalOperator2Operands %$expression,<<,.shl,1,0
+                ?evalOperator2Operands %$expression,+,.add,1,0
                 %xdefine %$expression __1
 
-                evalOperator2Operands %$expression,>>,.shr,1,0
+                ?evalOperator2Operands %$expression,<<,.shl,1,0
                 %xdefine %$expression __1
 
-                evalOperator2Operands %$expression,!=,.nequ,1,0
+                ?evalOperator2Operands %$expression,>>,.shr,1,0
                 %xdefine %$expression __1
 
-                evalOperator2Operands %$expression,==,.equ,1,0
+                ?evalOperator2Operands %$expression,!=,.nequ,1,0
                 %xdefine %$expression __1
 
-                evalOperator2Operands %$expression,>=,.hequ,1,0
+                ?evalOperator2Operands %$expression,==,.equ,1,0
                 %xdefine %$expression __1
 
-                evalOperator2Operands %$expression,<=,.lequ,1,0
+                ?evalOperator2Operands %$expression,>=,.hequ,1,0
                 %xdefine %$expression __1
 
-                evalOperator2Operands %$expression,>,.high,1,0
+                ?evalOperator2Operands %$expression,<=,.lequ,1,0
                 %xdefine %$expression __1
 
-                evalOperator2Operands %$expression,<,.low,1,0
+                ?evalOperator2Operands %$expression,>,.high,1,0
                 %xdefine %$expression __1
 
-                evalOperator2Operands %$expression,&,.and,1,0
+                ?evalOperator2Operands %$expression,<,.low,1,0
                 %xdefine %$expression __1
 
-                evalOperator2Operands %$expression,^,.xor,1,0
+                ?evalOperator2Operands %$expression,&,.and,1,0
                 %xdefine %$expression __1
 
-                evalOperator2Operands %$expression,|,.or,1,0
+                ?evalOperator2Operands %$expression,^,.xor,1,0
                 %xdefine %$expression __1
 
-                evalOperator1Operand %$expression,!,.bnot,0,1,0
+                ?evalOperator2Operands %$expression,|,.or,1,0
                 %xdefine %$expression __1
 
-                evalOperator2Operands %$expression,&&,.band,1,0
+                ?evalOperator1Operand %$expression,!,.bnot,0,1,0
                 %xdefine %$expression __1
 
-                evalOperator2Operands %$expression,^^,.bxor,1,0
+                ?evalOperator2Operands %$expression,&&,.band,1,0
                 %xdefine %$expression __1
 
-                evalOperator2Operands %$expression,||,.bor,1,0
+                ?evalOperator2Operands %$expression,^^,.bxor,1,0
+                %xdefine %$expression __1
+
+                ?evalOperator2Operands %$expression,||,.bor,1,0
                 %xdefine %$expression __1
 
 
@@ -875,9 +875,9 @@
 %endmacro
 
 ; clean up temp frame after eval
-; endEval
-%macro endEval 0
+; ?endEval
+%macro ?endEval 0
     %if didStartTemp
-        endTemp tempType
+        ?endTemp tempType
     %endif
 %endmacro

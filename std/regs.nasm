@@ -1,4 +1,4 @@
-%define reg(size,group) merge(merge(merge(__reg@, size), @), group)
+%define ?reg(size,group) ?merge(?merge(?merge(__reg@, size), @), group)
 
     %define __reg@1@0 al
     %define __reg@2@0 ax
@@ -112,7 +112,7 @@
     %define __reg@4@24 eip
     %define __reg@8@24 rip
 
-%define group(reg) merge(__reg@group@, reg)
+%define ?group(reg) ?merge(__reg@group@, reg)
     %define __reg@group@al 0
     %define __reg@group@ah 0
     %define __reg@group@ax 0
@@ -224,14 +224,14 @@
     %define __reg@group@esp 23
     %define __reg@group@rsp 23
 
-%define isXmmReg(reg) %eval(isReg(reg)&&%isidn(regsize(reg),16))
-%define isYmmReg(reg) %eval(isReg(reg)&&%isidn(regsize(reg),32))
-%define isZmmReg(reg) %eval(isReg(reg)&&%isidn(regsize(reg),64))
-%define isSimdReg(reg) %eval(isXmmReg(reg)||isYmmReg(reg)||isZmmReg(reg))
+%define ?isXmmReg(reg) %eval(?isReg(reg)&&%isidn(?regsize(reg),16))
+%define ?isYmmReg(reg) %eval(?isReg(reg)&&%isidn(?regsize(reg),32))
+%define ?isZmmReg(reg) %eval(?isReg(reg)&&%isidn(?regsize(reg),64))
+%define ?isSimdReg(reg) %eval(?isXmmReg(reg)||?isYmmReg(reg)||?isZmmReg(reg))
 
-%define isReg(token) %isnum(group(token))
+%define ?isReg(token) %isnum(?group(token))
 
-%define regsize(x) merge(__reg@size@, x)
+%define ?regsize(x) ?merge(__reg@size@, x)
     %define __reg@size@bl 1
     %define __reg@size@bh 1
     %define __reg@size@bx 2
@@ -340,48 +340,48 @@
     %define __reg@size@zmm7 64
 
 
-%define sizename(size) merge(__sizename@, size)
+%define ?sizename(size) ?merge(__sizename@, size)
     %define __sizename@1 byte
     %define __sizename@2 word
     %define __sizename@4 dword
     %define __sizename@8 qword
 
-%define isGPR(reg) %cond(isReg(reg),group(reg)<group(xmm0),0)
-%define reg8bytes(reg) reg(8,%eval(group(reg)))
-%define isDataLoaded(data) indict(__reg@regDesc,data)&&!poolin(dictkey(__reg@regDesc,data),__reg@unusedReg)
+%define ?isGPR(reg) %cond(?isReg(reg),?group(reg)<?group(xmm0),0)
+%define ?reg8bytes(reg) ?reg(8,%eval(?group(reg)))
+%define ?isDataLoaded(data) ?indict(__reg@regDesc,data)&&!?poolin(?dictkey(__reg@regDesc,data),__reg@unusedReg)
 
 %define @ext r8,r9,r10,r11,r12,r13,r14,r15
 %define @general rax,rbx,rcx,rdx,rsi,rdi 
 %define @float xmm1,xmm2,xmm3,xmm4,xmm5,xmm6,xmm7
 %define @all @general,@ext,@float
 
-newDict __reg@regDesc
-newPool __reg@unusedReg,@general,@ext
-newDict __reg@regUsage
+?newDict __reg@regDesc
+?newPool __reg@unusedReg,@general,@ext
+?newDict __reg@regUsage
 
 ; tuple/pool/list
 ; {ignored},?{scratch}=0,?size=8
-%macro allocr 1-3 0,8
+%macro ?allocr 1-3 0,8
 
     %xdefine %?tuple %1
 
     %if %count(%[%1])==1
-        %if ispool(%1)
-            pooltotuple %1
+        %if ?ispool(%1)
+            ?pooltotuple %1
             %xdefine %?tuple __1
-        %elif islist(%1)
-            listToTuple %1
+        %elif ?islist(%1)
+            ?listToTuple %1
             %xdefine %?tuple __1
         %endif
     %endif
 
-    newPool %?ignored
+    ?newPool %?ignored
     %assign %?i 1
     %rep %count(%[%?tuple])
         %ifnum %sel(%?i,%?tuple)
-            pooladd %?ignored,%sel(%?i,%?tuple)
-        %elifnum group(%sel(%?i,%?tuple))
-            pooladd %?ignored,group(%sel(%?i,%?tuple))
+            ?pooladd %?ignored,%sel(%?i,%?tuple)
+        %elifnum ?group(%sel(%?i,%?tuple))
+            ?pooladd %?ignored,?group(%sel(%?i,%?tuple))
         %endif
         %assign %?i %?i+1
     %endrep
@@ -394,9 +394,9 @@ newDict __reg@regUsage
         %assign %?i 1
         %rep %count(%[%2])
             %xdefine %?r %sel(%?i,%2)
-            %if isReg(%?r)
-                %if !poolin(%?ignored,group(%?r))
-                    retm reg(%3,group(%?r))
+            %if ?isReg(%?r)
+                %if !?poolin(%?ignored,?group(%?r))
+                    retm ?reg(%3,?group(%?r))
                     %exitrep
                 %endif
             %endif
@@ -409,24 +409,24 @@ newDict __reg@regUsage
     %endif
 
     %assign %?group 0
-    %rep group(xmm0)
-        %if !poolin(%?ignored,%?group)
-            retm reg(%3,%?group)
+    %rep ?group(xmm0)
+        %if !?poolin(%?ignored,%?group)
+            retm ?reg(%3,%?group)
             %exitrep
         %endif
         %assign %?group %?group+1
     %endrep
 %endmacro
 
-%macro getLeastUsedReg 0
-    %assign %?minUsage dictkey(__reg@regUsage,listIndex(dictkeyslist(__reg@regUsage),0)) ; sets the start to min
-    %xdefine %?reg listIndex(dictkeyslist(__reg@regUsage),0) ; sets the start reg to minreg
+%macro ?getLeastUsedReg 0
+    %assign %?minUsage ?dictkey(__reg@regUsage,?listIndex(?dictkeyslist(__reg@regUsage),0)) ; sets the start to min
+    %xdefine %?reg ?listIndex(?dictkeyslist(__reg@regUsage),0) ; sets the start reg to minreg
     %assign %?i 1
-    %rep dictlen(__reg@regUsage)-1
-        %assign %?usage dictkey(__reg@regUsage,listIndex(dictkeyslist(__reg@regUsage),%?i))
+    %rep ?dictlen(__reg@regUsage)-1
+        %assign %?usage ?dictkey(__reg@regUsage,?listIndex(?dictkeyslist(__reg@regUsage),%?i))
         %if %?usage<%?minUsage
             %assign %?minUsage %?usage
-            %xdefine %?reg listIndex(dictkeyslist(__reg@regUsage),%?i)
+            %xdefine %?reg ?listIndex(?dictkeyslist(__reg@regUsage),%?i)
         %endif
         %assign %?i %?i+1
     %endrep
@@ -434,37 +434,37 @@ newDict __reg@regUsage
 %endmacro
 
 ; size -> unused register
-%macro resr 0-1 8
-    %if poollen(__reg@unusedReg)!=0
-        retm reg(%1,group(listIndex(poollist(__reg@unusedReg),0)))
+%macro ?resr 0-1 8
+    %if ?poollen(__reg@unusedReg)!=0
+        retm ?reg(%1,?group(?listIndex(?poollist(__reg@unusedReg),0)))
     %else ; searches for the least used register
-        getLeastUsedReg        
+        ?getLeastUsedReg        
     %endif
 %endmacro
 
 ; marks the register used, maps the variable to the register
-; addRegDesc(register,variable)
-%macro addRegDesc 2
-    poolrm __reg@unusedReg,%[reg8bytes(%1)]
-    dictsetkey __reg@regDesc,%2,%1
-    dictsetkey __reg@regUsage,%[reg8bytes(%1)],0
+; ?addRegDesc(register,variable)
+%macro ?addRegDesc 2
+    ?poolrm __reg@unusedReg,%[?reg8bytes(%1)]
+    ?dictsetkey __reg@regDesc,%2,%1
+    ?dictsetkey __reg@regUsage,%[?reg8bytes(%1)],0
 %endmacro
 
 ; marks the register unused 
-; rmRegDesc(register)
-%macro rmRegDesc 1
-    pooladd __reg@unusedReg,reg8bytes(%1)
+; ?rmRegDesc(register)
+%macro ?rmRegDesc 1
+    ?pooladd __reg@unusedReg,?reg8bytes(%1)
 %endmacro
 
 ;data
-%macro LoadToReg 1-2 mov
-    %if isDataLoaded(%1)
-        retm dictkey(__reg@regDesc,%1)
+%macro ?LoadToReg 1-2 mov
+    %if ?isDataLoaded(%1)
+        retm ?dictkey(__reg@regDesc,%1)
     %else
-        resr
+        ?resr
         %2 r,%1
-        addRegDesc r,%1
+        ?addRegDesc r,%1
         retm r
     %endif
-    dictsetkey __reg@regUsage,r,%eval(dictkey(__reg@regUsage,r)+1)
+    ?dictsetkey __reg@regUsage,r,%eval(?dictkey(__reg@regUsage,r)+1)
 %endmacro

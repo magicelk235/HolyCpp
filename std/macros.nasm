@@ -1,25 +1,25 @@
-%define merge(a, b) %tok(%strcat(%str(a), %str(b)))
+%define ?merge(a, b) %tok(%strcat(%str(a), %str(b)))
 
 ; compile-time max/min
 %define __macro_max(x,y) %eval((x>=y)*(x)+(x<y)*(y))
 %define __macro_min(x,y) %eval( (x>=y)*(y)+(x<y)*(x))
 
-%define isPow2(x) (((x)&((x)-1))==0)
+%define ?isPow2(x) (((x)&((x)-1))==0)
 %define isStringDigit(x) %eval(x>='0' && x<='9')
 
-%define emptyToken @E@
-%define isEmpty(token) (%isidn(token,emptyToken)||%isidn(token,"")||%isidn(token,%str(emptyToken)))
+%define ?emptyToken @E@
+%define ?isEmpty(token) (%isidn(token,?emptyToken)||%isidn(token,"")||%isidn(token,%str(?emptyToken)))
 
 ; check if a number fits in a given byte size
-; isNumInSize(num,size)
-%define isNumInSize(num,size) %eval(-(1<<(size*8-1)) <= (num) && (num) <= (1<<(size*8-1))-1)
+; ?isNumInSize(num,size)
+%define ?isNumInSize(num,size) %eval(-(1<<(size*8-1)) <= (num) && (num) <= (1<<(size*8-1))-1)
 
 ; gets the minimun number of bytes to store a const number
-%define numSize(x) %eval(1 + !isNumInSize(x,1) + !isNumInSize(x,2)*2 + !isNumInSize(x,4)*4)
+%define ?numSize(x) %eval(1 + !?isNumInSize(x,1) + !?isNumInSize(x,2)*2 + !?isNumInSize(x,4)*4)
 
 ; makes a macro recursive by a given macro name and its macro that defines it
-; makeRecursive(name,definer)
-%macro makeRecursive 2
+; ?makeRecursive(name,definer)
+%macro ?makeRecursive 2
     %macro %[%1 %+ Copy] 0-2 %1, %2
         %macro %1 0-*
             %[%?? %+ Copy]
@@ -32,27 +32,27 @@
 
 
 ; strip size keyword prefix and return its byte count
-; parseSizeKeyword(token) -> size, tokenWithoutPrefix
-%macro parseSizeKeyword 1
-    findInToken %1, "qword "
+; ?parseSizeKeyword(token) -> size, tokenWithoutPrefix
+%macro ?parseSizeKeyword 1
+    ?findInToken %1, "qword "
     %if __1 != -1
         subToken %1, __1+6, -1
         retm 8, __1
         %exitmacro
     %endif
-    findInToken %1, "dword "
+    ?findInToken %1, "dword "
     %if __1 != -1
         subToken %1, __1+6, -1
         retm 4, __1
         %exitmacro
     %endif
-    findInToken %1, "word "
+    ?findInToken %1, "word "
     %if __1 != -1
         subToken %1, __1+5, -1
         retm 2, __1
         %exitmacro
     %endif
-    findInToken %1, "byte "
+    ?findInToken %1, "byte "
     %if __1 != -1
         subToken %1, __1+5, -1
         retm 1, __1
@@ -70,7 +70,7 @@
         %xdefine %?path %strcat("lib/",%substr(%?path,2,%strlen(%?path)-2))
     %endif
 
-    inToken %?path,"."
+    ?inToken %?path,"."
     %if !__1
         %xdefine %?path %strcat(%?path,".hcpp")
     %endif
@@ -87,7 +87,7 @@
     %endif
 %endmacro
 %endmacro
-makeRecursive getPath, defgetPath
+?makeRecursive getPath, defgetPath
 
 %macro definclude 0
 ; guarded include, handles <lib> prefix and .hcpp extension
@@ -100,11 +100,11 @@ makeRecursive getPath, defgetPath
 %endmacro
 %endmacro
 
-makeRecursive include, definclude
+?makeRecursive include, definclude
 
-; isStringOpen(token) -> type(0=notStringOpen,1=single, 2=double)
-%macro isStringOpen 1
-    toStr %1
+; ?isStringOpen(token) -> ?type(0=notStringOpen,1=single, 2=double)
+%macro ?isStringOpen 1
+    ?toStr %1
     %xdefine %?token __1
     %ifidn %?token,"'"
         retm 1
@@ -115,8 +115,8 @@ makeRecursive include, definclude
     %endif
 %endmacro
 
-; isString(token) -> bool
-%macro isString 1
+; ?isString(token) -> bool
+%macro ?isString 1
     %defstr %?str %1
     %substr %?sub %?str 1
     %if !(%isidn(%?sub,"'") || %isidn(%?sub,'"'))
@@ -134,9 +134,9 @@ makeRecursive include, definclude
 
 
 
-; isNumber(token) -> bool
-%macro isNumber 1
-    toStr %1
+; ?isNumber(token) -> bool
+%macro ?isNumber 1
+    ?toStr %1
     %xdefine %?str __1
     %strlen %?len %?str
     %assign %?i 1
@@ -151,9 +151,9 @@ makeRecursive include, definclude
     retm 1
 %endmacro
 
-; toStr(token)
-%macro toStr 1
-    isString %1
+; ?toStr(token)
+%macro ?toStr 1
+    ?isString %1
     %if __1
         retm %1
     %else
@@ -172,7 +172,7 @@ makeRecursive include, definclude
 ; __0 = count
 ; retm(outs)
 %macro retm 1-*
-    newList __@,%{1:-1}
+    ?newList __@,%{1:-1}
     %xdefine __0 %0
     %assign %?i 1
     %rep %0
@@ -195,9 +195,9 @@ makeRecursive include, definclude
     %endrep
 %endmacro
 
-; updateStringType(char, currentType) -> newType(0=off,1=single,2=double)
-%macro updateStringType 2
-    isStringOpen %1
+; ?updateStringType(char, currentType) -> ?newType(0=off,1=single,2=double)
+%macro ?updateStringType 2
+    ?isStringOpen %1
     %if !__1
         retm %2
     %elif %2 ; inside a string
@@ -207,11 +207,11 @@ makeRecursive include, definclude
     %endif
 %endmacro
 
-; findInToken(mainToken,searchedToken)->index
-%macro findInToken 2
-    toStr %1
+; ?findInToken(mainToken,searchedToken)->index
+%macro ?findInToken 2
+    ?toStr %1
     %xdefine %?mainStr __1
-    toStr %2
+    ?toStr %2
     %xdefine %?searchedStr __1
 
     %strlen %?lenMain %?mainStr
@@ -236,7 +236,7 @@ makeRecursive include, definclude
         %endif
 
         %substr %?sub %?str1 %?i,1
-        updateStringType %?sub,%?stringType
+        ?updateStringType %?sub,%?stringType
         %assign %?stringType __1
         %assign %?i %?i+1
     %endrep
@@ -248,15 +248,15 @@ makeRecursive include, definclude
     %endif
 %endmacro
 
-; findInToken(MainToken,searchedToken)->bool
-%macro inToken 2
-    findInToken %1, %2
+; ?findInToken(MainToken,searchedToken)->bool
+%macro ?inToken 2
+    ?findInToken %1, %2
     retm %eval(__1!=-1)
 %endmacro
 
-; subString(token, start, ?stop) -> substring (string, not token)
-%macro subString 2-3
-    toStr %1
+; ?subString(token, start, ?stop) -> substring (string, not token)
+%macro ?subString 2-3
+    ?toStr %1
     %xdefine %?str __1
     %if %0=2
         %assign %?stop -1
@@ -276,9 +276,9 @@ makeRecursive include, definclude
 %macro tokenCount 2
     %assign %?stringType 0
 
-    toStr %1
+    ?toStr %1
     %xdefine %?mainStr __1
-    toStr %2
+    ?toStr %2
     %xdefine %?searchedStr __1
 
     %strlen %?lenMain %?mainStr
@@ -300,7 +300,7 @@ makeRecursive include, definclude
             %endif
         %endif
         %substr %?sub %?mainStr %?i,1
-        updateStringType %?sub, %?stringType
+        ?updateStringType %?sub, %?stringType
         %assign %?stringType __1
         %assign %?i %?i+1
     %endrep
@@ -308,9 +308,9 @@ makeRecursive include, definclude
 %endmacro
 
 ; parse string, expand escape sequences into byte list
-; parseStr(string) -> charList
-%macro parseStr 1
-    newList %?str
+; ?parseStr(string) -> charList
+%macro ?parseStr 1
+    ?newList %?str
     %strlen %?len %1
     %assign %?special 0
     %assign %?i 1
@@ -319,25 +319,25 @@ makeRecursive include, definclude
         %if %?char == ""
             %exitrep
         %elif %?char == "\n"
-            listpush %?str,10
+            ?listpush %?str,10
             %assign %?i %?i+2
         %elif %?char == "\a"
-            listpush %?str,7
+            ?listpush %?str,7
             %assign %?i %?i+2
         %elif %?char == "\b"
-            listpush %?str,8
+            ?listpush %?str,8
             %assign %?i %?i+2
         %elif %?char == "\v"
-            listpush %?str,11
+            ?listpush %?str,11
             %assign %?i %?i+2
         %elif %?char == "\f"
-            listpush %?str,10
+            ?listpush %?str,10
             %assign %?i %?i+2
         %elif %?char == "\r"
-            listpush %?str,13
+            ?listpush %?str,13
             %assign %?i %?i+2
         %elif %?char == "\\"
-            listpush %?str,92
+            ?listpush %?str,92
             %assign %?i %?i+2
         %else
             %substr %?start %1 %?i,1
@@ -346,38 +346,38 @@ makeRecursive include, definclude
                 %substr %?sub2 %1 %?i+1,2
                 %substr %?sub1 %1 %?i+1,1
                 %ifnum %tok(%?sub3)
-                    listpush %?str,%tok(%?sub3)
+                    ?listpush %?str,%tok(%?sub3)
                     %assign %?i %?i+4
                 %elifnum %tok(%?sub2)
-                    listpush %?str,%tok(%?sub2)
+                    ?listpush %?str,%tok(%?sub2)
                     %assign %?i %?i+3
                 %elifnum %tok(%?sub1)
-                    listpush %?str,%tok(%?sub1)
+                    ?listpush %?str,%tok(%?sub1)
                     %assign %?i %?i+2
                 %endif
             %else
-                listpush %?str,%?start
+                ?listpush %?str,%?start
                 %assign %?i %?i+1
             %endif
         %endif
     %endrep
-    listpush %?str,0
+    ?listpush %?str,0
     retm %?str
 %endmacro
 
 ; rejoin comma-split tokens that span bracket pairs
-; joinBracketSplit(toks...) -> list
-%macro joinBracketSplit 1-*
-    newList %?items
+; ?joinBracketSplit(toks...) -> list
+%macro ?joinBracketSplit 1-*
+    ?newList %?items
     %assign %?stackcount 0
     %assign %?current 0
     %rep %0
         %if %?stackcount==0
-            listpush %?items,%1
+            ?listpush %?items,%1
             %assign %?current %?current+1
         %else
-            %xdefine %?last %[listIndex(%?items,%eval(%?current-1))]
-            listsetindex %?items,%eval(%?current-1),%[%?last%+:%+%1]
+            %xdefine %?last %[?listIndex(%?items,%eval(%?current-1))]
+            ?listsetindex %?items,%eval(%?current-1),%[%?last%+:%+%1]
         %endif
         tokenCount %1,"("
         %assign %?stackcount %?stackcount+__1
@@ -393,25 +393,25 @@ makeRecursive include, definclude
     retm %?items
 %endmacro
 
-; splitToken(token, splitter) -> list of tokens
-%macro splitToken 2
-    toStr %1
+; ?splitToken(token, splitter) -> list of tokens
+%macro ?splitToken 2
+    ?toStr %1
     %xdefine %?token __1
-    toStr %2
+    ?toStr %2
     %xdefine %?spliter __1
     %strlen %?len %?spliter
 
-    newList %?parts
+    ?newList %?parts
 
     %rep 100000
-        findInToken %?token,%2
+        ?findInToken %?token,%2
         %if __1 == -1
-            listpush %?parts,%tok(%?token)
+            ?listpush %?parts,%tok(%?token)
             %exitrep
         %endif
         %assign %?i __1
         subToken %?token,0,%?i
-        listpush %?parts,__1
+        ?listpush %?parts,__1
         
         subToken %?token,%?i+%?len
         %xdefine %?token __1
@@ -421,19 +421,19 @@ makeRecursive include, definclude
 
 ; subToken(token, start, ?stop) -> subtoken
 %macro subToken 2-3
-    subString %{1:-1}
+    ?subString %{1:-1}
     %xdefine %?str __1
     %strlen %?len %?str
     %if %?len>0
         %deftok %?str %?str
         retm %?str
     %else
-        retm emptyToken
+        retm ?emptyToken
     %endif
 %endmacro
 
-%macro isTokenFloat 1
-    toStr %1
+%macro ?isTokenFloat 1
+    ?toStr %1
     %xdefine %?str __1
     %strlen %?len %?str
     %assign %?dotCount 0
@@ -456,7 +456,7 @@ makeRecursive include, definclude
 %endmacro
 
 %macro isTokenNum 1
-    isTokenFloat %1
+    ?isTokenFloat %1
     %if __1
         retm 1
     %elifnum %1
@@ -469,20 +469,20 @@ makeRecursive include, definclude
 %endmacro
 
 %macro numType 1
-    isTokenFloat %1
+    ?isTokenFloat %1
 %endmacro
 
-%macro tokenLen 1
-    toStr %1
+%macro ?tokenLen 1
+    ?toStr %1
     %strlen %?len __1
     retm %?len
 %endmacro
 
-%macro isInputUnsigned 1-*
+%macro ?isInputUnsigned 1-*
     %rep %0
-        %if isRef(%1)
-            removeIndex %1
-            %if !signed(__1)
+        %if ?isRef(%1)
+            ?removeIndex %1
+            %if !?signed(__1)
                 retm 1
                 %exitrep
             %endif
@@ -492,15 +492,15 @@ makeRecursive include, definclude
     %endrep
 %endmacro
 
-%macro isInputSigned 1-*
+%macro ?isInputSigned 1-*
     %rep %0
         %ifnum %1
             %if %1<0
                 retm 1
             %endif
-        %elif isRef(%1)
-            removeIndex %1
-            %if signed(__1)
+        %elif ?isRef(%1)
+            ?removeIndex %1
+            %if ?signed(__1)
                 retm 1
                 %exitrep
             %endif
@@ -510,10 +510,10 @@ makeRecursive include, definclude
     %endrep
 %endmacro
 
-; converts a token to a number and return the type(0=int,1=float)
-;TokenToNum(token)
-%macro TokenToNum 1
-    isTokenFloat %1
+; converts a token to a number and return the ?type(0=int,1=float)
+;?TokenToNum(token)
+%macro ?TokenToNum 1
+    ?isTokenFloat %1
     %if __1
         retm %eval(__float64__(%1)),1
     %elifnum %1
@@ -525,7 +525,7 @@ makeRecursive include, definclude
 
 ; clearSpaces(token)->token without spaces
 %macro clearSpaces 1
-    toStr %1
+    ?toStr %1
     %xdefine %?str __1
 
     %xdefine %?new ""
@@ -539,7 +539,7 @@ makeRecursive include, definclude
 
     %rep %?len
         %substr %?sub %?str %?i,1
-        updateStringType %?sub,%?stringType
+        ?updateStringType %?sub,%?stringType
         %assign %?stringType __1
         %if !%isidni(%?sub," ")||%?stringType
             %xdefine %?new %strcat(%?new,%?sub)
@@ -557,51 +557,51 @@ makeRecursive include, definclude
         %define %?replaceTimes 100000
     %endif
 
-    tokenLen %2
+    ?tokenLen %2
     %assign %?size __1
-    toStr %3
+    ?toStr %3
     %xdefine %?new __1
-    toStr %1
+    ?toStr %1
     %xdefine %?newString __1
     %rep %?replaceTimes
-        findInToken %?newString,%2
+        ?findInToken %?newString,%2
         %if __1 == -1
             %exitrep
         %endif
 
         %assign %?index __1
-        subString %?newString,0,%?index
+        ?subString %?newString,0,%?index
         %xdefine %?leftPart __1
     
 
-        subString %?newString,%eval(%?index+%?size),-1
+        ?subString %?newString,%eval(%?index+%?size),-1
         %xdefine %?rightPart __1
 
         %xdefine %?newString %strcat(%?leftPart,%?new,%?rightPart)
 
     %endrep
     %if %strlen(%?newString)==0
-        retm emptyToken
+        retm ?emptyToken
     %else
         retm %tok(%?newString)
     %endif
 %endmacro
 
-%macro sumSize 1-*
+%macro ?sumSize 1-*
     %assign %?size 0
     %rep %0
-        %assign %?size %?size+size(%1)
+        %assign %?size %?size+?size(%1)
         %rotate 1
     %endrep
     retm %?size
 %endmacro
 
-; findPare(mainToken,startToken,stopToken) -> startIndex,stopIndex
-%macro findPare 3
+; ?findPare(mainToken,startToken,stopToken) -> startIndex,stopIndex
+%macro ?findPare 3
     %assign %?stringType 0
 
     ; finds the startToken
-    findInToken %1,%2
+    ?findInToken %1,%2
     %xdefine %?startIndex __1
 
     %if %?startIndex == -1
@@ -611,11 +611,11 @@ makeRecursive include, definclude
     %assign %?count 1
 
 
-    toStr %1
+    ?toStr %1
     %xdefine %?mainStr __1
-    toStr %2
+    ?toStr %2
     %xdefine %?startStr __1
-    toStr %3
+    ?toStr %3
     %xdefine %?endStr __1
     %strlen %?mainLen %?mainStr
 
@@ -631,7 +631,7 @@ makeRecursive include, definclude
 
     %rep %?loopTimes
         %substr %?sub %?mainStr %?i,1
-        updateStringType %?sub,%?stringType
+        ?updateStringType %?sub,%?stringType
         %assign %?stringType __1
         %if !%?stringType
             %ifidni %?sub,%?endStr

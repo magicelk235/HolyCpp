@@ -1,4 +1,4 @@
-%macro warningretm 0
+%macro ?warningretm 0
     %assign %?i 1
     %rep __0
         %warning __%[%?i]

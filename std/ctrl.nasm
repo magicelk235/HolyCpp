@@ -1,5 +1,5 @@
-; setBlockType(type)
-%macro setBlockType 1
+; ?setBlockType(type)
+%macro ?setBlockType 1
     %xdefine %$blockType %1
 %endmacro
 
@@ -12,12 +12,12 @@
         %rotate 1
     %endrep
     %push
-    setBlockType "if"
+    ?setBlockType "if"
     %$ifcheck:
     %assign %$blockCount 0
-    eval %?expression
+    ?eval %?expression
     mov r15,__1
-    endEval
+    ?endEval
     cmp r15,false
     je %$next%[%$blockCount]
 %endmacro
@@ -39,9 +39,9 @@
         %rotate 1
     %endrep
 
-    eval %?expression
+    ?eval %?expression
     mov r15,__1
-    endEval
+    ?endEval
     cmp r15,false
     je %$next%[%$blockCount]
 %endmacro 
@@ -75,13 +75,13 @@
         %rotate 1
     %endrep
     %push
-    setBlockType "while"
+    ?setBlockType "while"
     %assign %$blockCount 0
     %$check:
-    resetOld
-    eval %?expression
+    ?resetOld
+    ?eval %?expression
     mov r15,__1
-    endEval
+    ?endEval
     cmp r15,false
     je %$end
 %endmacro
@@ -102,14 +102,14 @@
         %else
             %xdefine %?e_%[%?current] %?e_%[%?current]%+:%+%1
         %endif
-        findInToken %1,"("
+        ?findInToken %1,"("
         %assign %?stackcount %?stackcount+__1
-        findInToken %1,"["
+        ?findInToken %1,"["
         %assign %?stackcount %?stackcount+__1
 
-        findInToken %1,"]"
+        ?findInToken %1,"]"
         %assign %?stackcount %?stackcount-__1   
-        findInToken %1,")"
+        ?findInToken %1,")"
         %assign %?stackcount %?stackcount-__1
         %rotate 1
     %endrep
@@ -117,13 +117,13 @@
     %?e_1
     %push
     %xdefine %$instruction %?e_3
-    setBlockType "for"
+    ?setBlockType "for"
     %assign %$blockCount 0
     %$check:
-    resetOld
-    eval %?e_2
+    ?resetOld
+    ?eval %?e_2
     mov r15,__1
-    endEval
+    ?endEval
     cmp r15,false
     je %$end
 %endmacro
@@ -143,7 +143,7 @@
         %rotate 1
     %endrep
     %push
-    setBlockType "dowhile"
+    ?setBlockType "dowhile"
     %assign %$blockCount 0
     %xdefine %$expression %?expression
     %$check:
@@ -151,9 +151,9 @@
 
 ; enddowhile
 %macro enddowhile 0
-    eval %$expression
+    ?eval %$expression
     mov r15,__1
-    endEval
+    ?endEval
     cmp r15,false
     jne %$check
 %endmacro
@@ -161,7 +161,7 @@
 ; func(name(type arg, ...) > ?outs)
 %macro func 1-*
     %rotate -1
-    findInToken %1,>
+    ?findInToken %1,>
     %if __1 != -1
         %assign %?startOutputIndex __1+1
         subToken %1,%?startOutputIndex
@@ -174,13 +174,13 @@
         %assign %?outs 0
     %endif
     %rotate 1
-    findInToken %?lastArg,"("
+    ?findInToken %?lastArg,"("
     %if __1!=-1
         subToken %?lastArg,%eval(__1+1),-1
         %xdefine %?lastArg __1
     %endif
 
-    findInToken %1,"("
+    ?findInToken %1,"("
     %assign %?startArgsIndex __1
     subToken %1,(%?startArgsIndex+1)
     %xdefine %?arg1 __1
@@ -189,31 +189,31 @@
 
     proc %?name,%?outs
     %if %0==1
-        %if !isEmpty(%?lastArg)
-            splitToken %?lastArg," "
-            %xdefine %?argType listIndex(__1,0)
-            %xdefine %?argName listIndex(__1,1)
+        %if !?isEmpty(%?lastArg)
+            ?splitToken %?lastArg," "
+            %xdefine %?argType ?listIndex(__1,0)
+            %xdefine %?argName ?listIndex(__1,1)
             new %?argType, arg %?argName
         %endif
     %else
-        splitToken %?arg1," "
-        %xdefine %?argType listIndex(__1,0)
-        %xdefine %?argName listIndex(__1,1)
+        ?splitToken %?arg1," "
+        %xdefine %?argType ?listIndex(__1,0)
+        %xdefine %?argName ?listIndex(__1,1)
         new %?argType, arg %?argName
         %rep %0-2
             %rotate 1
-            splitToken %1," "
-            %xdefine %?argType listIndex(__1,0)
-            %xdefine %?argName listIndex(__1,1)
+            ?splitToken %1," "
+            %xdefine %?argType ?listIndex(__1,0)
+            %xdefine %?argName ?listIndex(__1,1)
             new %?argType, arg %?argName
         %endrep
-        splitToken %?lastArg," "
-        %xdefine %?argType listIndex(__1,0)
-        %xdefine %?argName listIndex(__1,1)
+        ?splitToken %?lastArg," "
+        %xdefine %?argType ?listIndex(__1,0)
+        %xdefine %?argName ?listIndex(__1,1)
         new %?argType, arg %?argName
     %endif
 
-    %assign __proc@clean@%[%?name] __macro_max(args(%?name) - outs(%?name),0)
+    %assign __proc@clean@%[%?name] __macro_max(?args(%?name) - ?outs(%?name),0)
 %endmacro
 
 ; close current block, dispatches to endproc/endif/endwhile/endfor/enddowhile

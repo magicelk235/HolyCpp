@@ -42,11 +42,11 @@
 %define __unint.pow __int.pow
 
 
-newType uint8,1
-newType uint16,2
-newType uint32,4
-newType uint64,8
-newType uint,4
+?newType uint8,1
+?newType uint16,2
+?newType uint32,4
+?newType uint64,8
+?newType uint,4
 
 
 %macro __unint.low 3
@@ -75,37 +75,37 @@ newType uint,4
 
 %macro __unint.mul 3
     %if (%isnum(%2))
-        %if %2>0 && isPow2(%2)
+        %if %2>0 && ?isPow2(%2)
             __unint.shl %1,%eval(ilog2(%2)),%3
             %exitmacro
         %endif
     %endif
 
     %if (%isnum(%1))
-        %if %1>0 && isPow2(%2)
+        %if %1>0 && ?isPow2(%2)
             __unint.shl %2,%eval(ilog2(%1)),%3
             %exitmacro
         %endif
     %endif
 
-    %if size(%3) == 1
+    %if ?size(%3) == 1
         mov al,%1
-        lxd %2,al
+        ?lxd %2,al
         mul byte __1
         mov %3,al
-    %elif size(%3) == 2
+    %elif ?size(%3) == 2
         mov ax,%1
-        lxd %2,ax
+        ?lxd %2,ax
         mul word __1
         mov %3,ax
-    %elif size(%3) == 4
+    %elif ?size(%3) == 4
         mov eax,%1
-        lxd %2,eax
+        ?lxd %2,eax
         mul dword __1
         mov %3,eax
     %else
         mov rax,%1
-        lxd %2,rax
+        ?lxd %2,rax
         mul qword __1
         mov %3,rax
     %endif
@@ -113,16 +113,16 @@ newType uint,4
 
 %macro __unint.div 3
     %if (%isnum(%2))
-        %if %2>0 && isPow2(%2)
+        %if %2>0 && ?isPow2(%2)
             __unint.shr %1,%eval(ilog2(%2)),%3
             %exitmacro
         %endif
     %endif
 
-    %if size(%3) == 1
+    %if ?size(%3) == 1
         xor ah,ah
         mov al,%1
-        lxd %2,al
+        ?lxd %2,al
         %if %isnum(%2)
             mov bl,%2
             div bl
@@ -130,10 +130,10 @@ newType uint,4
             div byte __1
         %endif
         mov %3,al
-    %elif size(%3) == 2
+    %elif ?size(%3) == 2
         xor dx,dx
         mov ax,%1
-        lxd %2,ax
+        ?lxd %2,ax
         %if %isnum(%2)
             mov bx,%2
             div bx
@@ -141,10 +141,10 @@ newType uint,4
             div word __1
         %endif
         mov %3,ax
-    %elif size(%3)==4
+    %elif ?size(%3)==4
         xor edx,edx
         mov eax,%1
-        lxd %2,eax
+        ?lxd %2,eax
         %if %isnum(%2)
             mov ebx,%2
             div ebx
@@ -155,7 +155,7 @@ newType uint,4
     %else
         xor rdx,rdx
         mov rax,%1
-        lxd %2,rax
+        ?lxd %2,rax
         %if %isnum(%2)
             mov rbx,%2
             div rbx
@@ -167,10 +167,10 @@ newType uint,4
 %endmacro
 
 %macro __unint.mod 3
-    %if size(%3) == 1
+    %if ?size(%3) == 1
         xor ah,ah
         mov al,%1
-        lxd %2,al
+        ?lxd %2,al
         %if %isnum(%2)
             mov bl,%2
             div bl
@@ -178,10 +178,10 @@ newType uint,4
             div byte __1
         %endif
         mov %3,ah
-    %elif size(%3) == 2
+    %elif ?size(%3) == 2
         xor dx,dx
         mov ax,%1
-        lxd %2,ax
+        ?lxd %2,ax
         %if %isnum(%2)
             mov bx,%2
             div bx
@@ -189,10 +189,10 @@ newType uint,4
             div word __1
         %endif
         mov %3,dx
-    %elif size(%3)==4
+    %elif ?size(%3)==4
         xor edx,edx
         mov eax,%1
-        lxd %2,eax
+        ?lxd %2,eax
         %if %isnum(%2)
             mov ebx,%2
             div ebx
@@ -203,7 +203,7 @@ newType uint,4
     %else
         xor rdx,rdx
         mov rax,%1
-        lxd %2,rax
+        ?lxd %2,rax
         %if %isnum(%2)
             mov rbx,%2
             div rbx
@@ -215,17 +215,17 @@ newType uint,4
 %endmacro
 
 %macro __unint.shr 3
-    %if size(%3) == 1
+    %if ?size(%3) == 1
         mov al,%1
         mov cl,%2
         shr al,cl
         mov %3,al
-    %elif size(%3) == 2
+    %elif ?size(%3) == 2
         mov ax,%1
         mov cl,%2
         shr ax,cl
         mov %3,ax
-    %elif size(%3) == 4
+    %elif ?size(%3) == 4
         mov eax,%1
         mov cl,%2
         shr eax,cl

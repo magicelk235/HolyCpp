@@ -1,26 +1,26 @@
-; lsd(token,ignored) -> data,dataSize
-%macro lsd 2
+; ?lsd(token,ignored) -> data,dataSize
+%macro ?lsd 2
     ; const number check
     isTokenNum %1
     %if __1
-        TokenToNum %1
+        ?TokenToNum %1
         %assign %?const __1
-        %if !(isNumInSize(%?const,4) || isReg(%2))||isXmmReg(%2)
-            resr %2
+        %if !(?isNumInSize(%?const,4) || ?isReg(%2))||?isXmmReg(%2)
+            ?resr %2
             omov r,%?const
-            sizeByToken %2
+            ?sizeByToken %2
             retm r,__macro_min(__1,8)
             %exitmacro
         %endif
 
-        sizeByToken %2
+        ?sizeByToken %2
         retm %?const,__1
         %exitmacro
     %endif
 
     ; register check
-    %if isReg(%1)
-        retm %1,size(%1)
+    %if ?isReg(%1)
+        retm %1,?size(%1)
         %exitmacro
     %endif
 
@@ -30,48 +30,48 @@
         %assign %?at __2
         replaceToken %1,@,""
         %xdefine %?ref __1
-        lra %?ref,%2,"",%?at
-        retm [__1],size(%?ref)
+        ?lra %?ref,%2,"",%?at
+        retm [__1],?size(%?ref)
         %exitmacro
     %endif
 
     ; checks for direct ref
-    %if isDirectRef(%1)
-        lra %1,%2,"",0
-        retm [__1],size(%1)
+    %if ?isDirectRef(%1)
+        ?lra %1,%2,"",0
+        retm [__1],?size(%1)
         %exitmacro
     %endif
 
 
 
     ; checks for memory
-    isDirectMemory %1
+    ?isDirectMemory %1
     %if __1
-        retm %1,size(%2)
+        retm %1,?size(%2)
         %exitmacro
     %endif
-    retm emptyToken,emptyToken
+    retm ?emptyToken,?emptyToken
 %endmacro
 
-; lxd(token1,token2)
-%macro lxd 2
+; ?lxd(token1,token2)
+%macro ?lxd 2
 
-    lsd %1,%2
-    %ifnidn __2,emptyToken
+    ?lsd %1,%2
+    %ifnidn __2,?emptyToken
         retm __1,__2
         %exitmacro
     %endif
 
     ; checks for arrays
-    %if isTokenIndex(%1)
-        getIndexOffset %1,%2,0,0
+    %if ?isTokenIndex(%1)
+        ?getIndexOffset %1,%2,0,0
         retm [__1],__2
         %exitmacro
     %endif
 %endmacro
 
-%macro isMemory 1
-    isDirectMemory %1
+%macro ?isMemory 1
+    ?isDirectMemory %1
     %if __1
         retm 1
         %exitmacro
@@ -83,16 +83,16 @@
         %exitmacro
     %endif
 
-    retm isRef(%1)
+    retm ?isRef(%1)
 %endmacro
 
-%macro resetOldAutoMov 0
+%macro ?resetOldAutoMov 0
     %define oldAutomovDest 0
     %define oldAutomovSrc 0
 %endmacro
 
-%macro resetOld 0
-    resetOldAutoMov
+%macro ?resetOld 0
+    ?resetOldAutoMov
     %define oldMovDest 0
     %define oldMovSrc 0
 %endmacro
@@ -100,8 +100,8 @@
 
 
 ; moves that works with any given size to any given size
-; movSize(dest,src,ds,ss,signed)
-%macro movSize 5
+; ?movSize(dest,src,ds,ss,signed)
+%macro ?movSize 5
     %if %5
         %xdefine %?ext sx
     %else
@@ -124,30 +124,30 @@
         %endif
     %elif %3 >= %4
         %if %3 == %4
-            omov sizename(%3) %1, sizename(%3) %2
-        %elif isReg(%1)
+            omov ?sizename(%3) %1, ?sizename(%3) %2
+        %elif ?isReg(%1)
             %if %4 != 4
-                mov%+%?ext sizename(%3) %1, sizename(%4) %2
+                mov%+%?ext ?sizename(%3) %1, ?sizename(%4) %2
             %else
                 %if %5
                     movsxd qword %1, dword %2
                 %else
-                    omov reg(4,%[group(%1)]), dword %2
+                    omov ?reg(4,%[?group(%1)]), dword %2
                 %endif
             %endif
         %else
             %if %5
-                resr s:%3,%2
+                ?resr s:%3,%2
                 %if %3 != 4
-                    mov%+%?ext r, sizename(%4) %2
+                    mov%+%?ext r, ?sizename(%4) %2
                 %else
                     mov%+%?ext%+d r, dword %2
                 %endif
                 omov %1,r
             %else
                 %if %4 != 4
-                    resr s:%3,%2
-                    movzx sizename(%3) r, sizename(%4) %2
+                    ?resr s:%3,%2
+                    movzx ?sizename(%3) r, ?sizename(%4) %2
                     omov %1,r
                 %else
                     subToken %1,0,-2
@@ -157,18 +157,18 @@
             %endif
         %endif
     %else
-        %if isReg(%2)
-            %xdefine %?group group(%2)
-            omov %1, reg(%3, %?group)
+        %if ?isReg(%2)
+            %xdefine %?group ?group(%2)
+            omov %1, ?reg(%3, %?group)
         %else
             omov %1, %2
         %endif
     %endif
 %endmacro
 
-; automov(dest,src,?ds,?ss)
-%macro automov 2-4
-    lxd %1,%2
+; ?automov(dest,src,?ds,?ss)
+%macro ?automov 2-4
+    ?lxd %1,%2
     %xdefine %?dest __1
 
     %if %0 >= 3
@@ -177,7 +177,7 @@
         %xdefine %?ds __2
     %endif
 
-    lxd %2,%1
+    ?lxd %2,%1
     %xdefine %?src __1
 
     %if %0 == 4
@@ -204,32 +204,32 @@
 
     %xdefine oldAutomovDest %?dest
     %xdefine oldAutomovSrc %?src
-    isInputSigned %1,%2
-    movSize %?dest,%?src,%?ds,%?ss,__1
-    %if isXmmReg(%2)
+    ?isInputSigned %1,%2
+    ?movSize %?dest,%?src,%?ds,%?ss,__1
+    %if ?isXmmReg(%2)
         setFloat %1,1
     %endif
 %endmacro
 
-%macro doubleMemoryMov 2-4
+%macro ?doubleMemoryMov 2-4
 
-    isMemory %1
+    ?isMemory %1
     %xdefine %?is1Memory __1
 
-    isMemory %2
+    ?isMemory %2
     %xdefine %?is2Memory __1
     %if %?is1Memory && %?is2Memory
         %if %0 == 3
             %assign %?sizeDest %3
         %else
-            totalSizeByToken %1
+            ?totalSizeByToken %1
             %assign %?sizeDest __1
         %endif
 
         %if %0 == 4
             %assign %?sizeSrc %4
         %else
-            totalSizeByToken %2
+            ?totalSizeByToken %2
             %assign %?sizeSrc __1
         %endif
         %if %?sizeDest == 0
@@ -237,9 +237,9 @@
         %elif %?sizeSrc == 0
             %assign %?sizeSrc %?sizeDest
         %endif
-        %if (%?sizeDest > %?sizeSrc && isPow2(%?sizeDest))&&(%?sizeDest <= 8 && isPow2(%?sizeSrc)) 
-            automov reg(%?sizeDest,0),%2
-            automov %1,reg(%?sizeDest,0)
+        %if (%?sizeDest > %?sizeSrc && ?isPow2(%?sizeDest))&&(%?sizeDest <= 8 && ?isPow2(%?sizeSrc)) 
+            ?automov ?reg(%?sizeDest,0),%2
+            ?automov %1,?reg(%?sizeDest,0)
         %else
             addrOf %1,0,0,0
             %xdefine %?dest __1
@@ -295,7 +295,7 @@
             %endif
         %endif
     %else
-        automov %{1:-1}
+        ?automov %{1:-1}
     %endif
 %endmacro
 
@@ -327,7 +327,7 @@
             %exitmacro
         %elifidn addr(%1),addr(%2)
             %exitmacro
-        %elifidn group(%1),group(%2)
+        %elifidn ?group(%1),?group(%2)
             %exitmacro
         %endif
     %endif
@@ -342,76 +342,76 @@
         %exitmacro
     %endif
 
-    isMemory %1
+    ?isMemory %1
     %if __1&&%isstr(%2)
         addrOf %1,0,0,0
         %xdefine %?addr __1
-        parseStr %2
+        ?parseStr %2
         %xdefine %?str __1
 
         %assign %?i 0
-        %rep listlen(%?str)
-            omov byte [%?addr+%?i],listIndex(%?str,%?i)
+        %rep ?listlen(%?str)
+            omov byte [%?addr+%?i],?listIndex(%?str,%?i)
             %assign %?i %?i+1
         %endrep
         %define inMov 0
         %exitmacro
     %endif
 
-    isTokenArray %2
+    ?isTokenArray %2
     %if __1
-        splitArrayToElements %2
+        ?splitArrayToElements %2
         %xdefine %?elements __1
         addrOf %1,rax,0,0
         %xdefine %?base __1
         %if listPointer(%1)
             %assign %?size 8
         %else
-            %assign %?size size(%1)
+            %assign %?size ?size(%1)
         %endif
 
         %assign %?i 0
-        %rep listlen(%?elements)
-            doubleMemoryMov [%?base+%eval(%?size*%?i)],listIndex(%?elements,%?i),%?size
+        %rep ?listlen(%?elements)
+            ?doubleMemoryMov [%?base+%eval(%?size*%?i)],?listIndex(%?elements,%?i),%?size
             %assign %?i %?i+1
         %endrep
         %define inMov 0
         %exitmacro
     %endif
 
-    parseSizeKeyword %1
+    ?parseSizeKeyword %1
     %if __1!=0
         %xdefine %%dest __2
         %xdefine %%ds __1
-        parseSizeKeyword %2
+        ?parseSizeKeyword %2
         %if __1!=0
-            doubleMemoryMov %%dest,__2,%%ds,__1
+            ?doubleMemoryMov %%dest,__2,%%ds,__1
         %else
-            doubleMemoryMov %%dest,%2,%%ds
+            ?doubleMemoryMov %%dest,%2,%%ds
         %endif
     %else
-        doubleMemoryMov %1,%2
+        ?doubleMemoryMov %1,%2
     %endif
     
     %define inMov 0
 %endmacro
-; sizeByToken(any)
-%macro sizeByToken 1
+; ?sizeByToken(any)
+%macro ?sizeByToken 1
     ; register
-    %if isReg(%1)
-        retm size(%1)
+    %if ?isReg(%1)
+        retm ?size(%1)
     ; ref
     %else
-        removeIndex %1
+        ?removeIndex %1
         %xdefine %?tok __1
-        %ifnum size(%?tok)
-            retm size(%?tok)
+        %ifnum ?size(%?tok)
+            retm ?size(%?tok)
         %else
-            isTokenFloat %?tok
+            ?isTokenFloat %?tok
             %if __1
                 retm 8
             %elifnum %1
-                retm numSize(%1)
+                retm ?numSize(%1)
             %else
                 retm 0
             %endif
@@ -419,23 +419,23 @@
     %endif
 %endmacro
 
-; totalSizeByToken(any)
-%macro totalSizeByToken 1
+; ?totalSizeByToken(any)
+%macro ?totalSizeByToken 1
     ; register
-    %if isReg(%1)
-        retm size(%1)
+    %if ?isReg(%1)
+        retm ?size(%1)
     ; ref
     %else
-        removeIndex %1
+        ?removeIndex %1
         %xdefine %?tok __1
-        %ifnum totalSize(%?tok)
-            retm totalSize(%?tok)
+        %ifnum ?totalSize(%?tok)
+            retm ?totalSize(%?tok)
         %else
-            isTokenFloat %?tok
+            ?isTokenFloat %?tok
             %if __1
                 retm 8
             %elifnum %1
-                retm numSize(%1)
+                retm ?numSize(%1)
             %else
                 retm 0
             %endif

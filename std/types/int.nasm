@@ -31,29 +31,29 @@
 %define __int.set mov
 
 
-newType int8,1,1
-newType int16,2,1
-newType int32,4,1
-newType int64,8,1
-newType int,4,1
+?newType int8,1,1
+?newType int16,2,1
+?newType int32,4,1
+?newType int64,8,1
+?newType int,4,1
 
 ; cmp(var1,var2,?dest)
 %macro __int.cmp 3
-    %if size(%3) == 1
+    %if ?size(%3) == 1
         mov al,%1
-        lxd %2,al
+        ?lxd %2,al
         cmp al,__1
-    %elif size(%3) == 2
+    %elif ?size(%3) == 2
         mov ax,%1
-        lxd %2,ax
+        ?lxd %2,ax
         cmp ax,__1
-    %elif size(%3)==4
+    %elif ?size(%3)==4
         mov eax,%1
-        lxd %2,eax
+        ?lxd %2,eax
         cmp eax,__1
     %else
         mov rax,%1
-        lxd %2,rax
+        ?lxd %2,rax
         cmp rax,__1
     %endif
 %endmacro
@@ -95,24 +95,24 @@ newType int,4,1
 %endmacro
 
 %macro __int.add 3
-    %if size(%3) == 1
+    %if ?size(%3) == 1
         mov al,%1
-        lxd %2,al
+        ?lxd %2,al
         add al,__1
         mov %3,al
-    %elif size(%3) == 2
+    %elif ?size(%3) == 2
         mov ax,%1
-        lxd %2,ax
+        ?lxd %2,ax
         add ax,__1
         mov %3,ax
-    %elif size(%3)==4
+    %elif ?size(%3)==4
         mov eax,%1
-        lxd %2,eax
+        ?lxd %2,eax
         add eax,__1
         mov %3,eax
     %else
         mov rax,%1
-        lxd %2,rax
+        ?lxd %2,rax
         add rax,__1
         mov %3,rax
     %endif
@@ -123,24 +123,24 @@ newType int,4,1
         %exitmacro
     %endif
 
-    %if size(%3) == 1
+    %if ?size(%3) == 1
         mov al,%1
-        lxd %2,al
+        ?lxd %2,al
         sub al,__1
         mov %3,al
-    %elif size(%3) == 2
+    %elif ?size(%3) == 2
         mov ax,%1
-        lxd %2,ax
+        ?lxd %2,ax
         sub ax,__1
         mov %3,ax
-    %elif size(%3)==4
+    %elif ?size(%3)==4
         mov eax,%1
-        lxd %2,eax
+        ?lxd %2,eax
         sub eax,__1
         mov %3,eax
     %else
         mov rax,%1
-        lxd %2,rax
+        ?lxd %2,rax
         sub rax,__1
         mov %3,rax
     %endif
@@ -148,37 +148,37 @@ newType int,4,1
 
 %macro __int.mul 3
     %if (%isnum(%2))
-        %if %2>0 && isPow2(%2)
+        %if %2>0 && ?isPow2(%2)
             sal %1,%eval(ilog2(%2)),%3     
             %exitmacro   
         %endif
     %endif
 
     %if (%isnum(%1))
-        %if %1>0 && isPow2(%2)
+        %if %1>0 && ?isPow2(%2)
             sal %2,%eval(ilog2(%1)),%3     
             %exitmacro
         %endif
     %endif
 
-    %if size(%3) == 1
+    %if ?size(%3) == 1
         mov al,%1
-        lxd %2,al
+        ?lxd %2,al
         imul byte __1
         mov %3,al
-    %elif size(%3) == 2
+    %elif ?size(%3) == 2
         mov ax,%1
-        lxd %2,ax
+        ?lxd %2,ax
         imul ax,__1
         mov %3,ax
-    %elif size(%3) == 4
+    %elif ?size(%3) == 4
         mov eax,%1
-        lxd %2,eax
+        ?lxd %2,eax
         imul eax,__1
         mov %3,eax
     %else
         mov rax,%1
-        lxd %2,rax
+        ?lxd %2,rax
         imul rax,__1
         mov %3,rax
     %endif
@@ -187,15 +187,15 @@ newType int,4,1
 ; div(var1,var2,dest)
 %macro __int.div 3
     %if (%isnum(%2))
-        %if %2>0 && isPow2(%2)
+        %if %2>0 && ?isPow2(%2)
             sar %1,%eval(ilog2(%2)),%3
         %endif
     %endif
 
-    %if size(%3) == 1
+    %if ?size(%3) == 1
         mov al,%1
         cbw
-        lxd %2,al
+        ?lxd %2,al
         %if %isnum(%2)
             mov bl,%2
             idiv bl
@@ -203,10 +203,10 @@ newType int,4,1
             idiv byte __1
         %endif
         mov %3,al
-    %elif size(%3) == 2
+    %elif ?size(%3) == 2
         mov ax,%1
         cwd
-        lxd %2,ax
+        ?lxd %2,ax
         %if %isnum(%2)
             mov bx,%2
             idiv bx
@@ -214,10 +214,10 @@ newType int,4,1
             idiv word __1
         %endif
         mov %3,ax
-    %elif size(%3)==4
+    %elif ?size(%3)==4
         mov eax,%1
         cdq
-        lxd %2,eax
+        ?lxd %2,eax
         %if %isnum(%2)
             mov ebx,%2
             idiv ebx
@@ -228,7 +228,7 @@ newType int,4,1
     %else
         mov rax,%1
         cqo
-        lxd %2,rax
+        ?lxd %2,rax
         %if %isnum(%2)
             mov rbx,%2
             idiv rbx
@@ -241,15 +241,15 @@ newType int,4,1
 
 ; neg(src,?dest)
 %macro __int.neg 1-2
-    %if size(%2) == 1
+    %if ?size(%2) == 1
         mov al,%1
         neg al
         mov %2,al
-    %elif size(%2) == 2
+    %elif ?size(%2) == 2
         mov ax,%1
         neg ax
         mov %2,ax
-    %elif size(%2) == 4
+    %elif ?size(%2) == 4
         mov eax,%1
         neg eax
         mov %2,eax
@@ -280,15 +280,15 @@ newType int,4,1
 %endmacro
 
 %macro __int.inc 2
-    %if size(%2) == 1
+    %if ?size(%2) == 1
         mov al,%1
         inc al
         mov %2,al
-    %elif size(%2) == 2
+    %elif ?size(%2) == 2
         mov ax,%1
         inc ax
         mov %2,ax
-    %elif size(%2) == 4
+    %elif ?size(%2) == 4
         mov eax,%1
         inc eax
         mov %2,eax
@@ -300,15 +300,15 @@ newType int,4,1
 %endmacro
 
 %macro __int.dec 1-2
-    %if size(%2) == 1
+    %if ?size(%2) == 1
         mov al,%1
         dec al
         mov %2,al
-    %elif size(%2) == 2
+    %elif ?size(%2) == 2
         mov ax,%1
         dec ax
         mov %2,ax
-    %elif size(%2) == 4
+    %elif ?size(%2) == 4
         mov eax,%1
         dec eax
         mov %2,eax
@@ -321,24 +321,24 @@ newType int,4,1
 
 ; xor(src1,src2,dest)
 %macro __int.xor 3
-    %if size(%3) == 1
+    %if ?size(%3) == 1
         mov al,%1
-        lxd %2,al
+        ?lxd %2,al
         xor al,__1
         mov %3,al
-    %elif size(%3) == 2
+    %elif ?size(%3) == 2
         mov ax,%1
-        lxd %2,ax
+        ?lxd %2,ax
         xor ax,__1
         mov %3,ax
-    %elif size(%3) == 4
+    %elif ?size(%3) == 4
         mov eax,%1
-        lxd %2,eax
+        ?lxd %2,eax
         xor eax,__1
         mov %3,eax
     %else
         mov rax,%1
-        lxd %2,rax
+        ?lxd %2,rax
         xor rax,__1
         mov %3,rax
     %endif
@@ -346,15 +346,15 @@ newType int,4,1
 
 ; not(src,dest)
 %macro __int.not 2
-    %if size(%2) == 1
+    %if ?size(%2) == 1
         mov al,%1
         not al
         mov %2,al
-    %elif size(%2) == 2
+    %elif ?size(%2) == 2
         mov ax,%1
         not ax
         mov %2,ax
-    %elif size(%2) == 4
+    %elif ?size(%2) == 4
         mov eax,%1
         not eax
         mov %2,eax
@@ -368,17 +368,17 @@ newType int,4,1
 ; shl(src,count,dest) shift left
 %macro __int.shl 3
 
-    %if size(%3) == 1
+    %if ?size(%3) == 1
         mov al,%1
         mov cl,%2
         sal al,cl
         mov %3,al
-    %elif size(%3) == 2
+    %elif ?size(%3) == 2
         mov ax,%1
         mov cl,%2
         sal ax,cl
         mov %3,ax
-    %elif size(%3) == 4
+    %elif ?size(%3) == 4
         mov eax,%1
         mov cl,%2
         sal eax,cl
@@ -394,17 +394,17 @@ newType int,4,1
 ; shr(src,count,dest) shift right
 %macro __int.shr 3
 
-    %if size(%3) == 1
+    %if ?size(%3) == 1
         mov al,%1
         mov cl,%2
         sar al,cl
         mov %3,al
-    %elif size(%3) == 2
+    %elif ?size(%3) == 2
         mov ax,%1
         mov cl,%2
         sar ax,cl
         mov %3,ax
-    %elif size(%3) == 4
+    %elif ?size(%3) == 4
         mov eax,%1
         mov cl,%2
         sar eax,cl
@@ -420,24 +420,24 @@ newType int,4,1
 
 ; and(src1,src2,dest)
 %macro __int.and 3
-    %if size(%3) == 1
+    %if ?size(%3) == 1
         mov al,%1
-        lxd %2,al
+        ?lxd %2,al
         and al,__1
         mov %3,al
-    %elif size(%3) == 2
+    %elif ?size(%3) == 2
         mov ax,%1
-        lxd %2,ax
+        ?lxd %2,ax
         and ax,__1
         mov %3,ax
-    %elif size(%3) == 4
+    %elif ?size(%3) == 4
         mov eax,%1
-        lxd %2,eax
+        ?lxd %2,eax
         and eax,__1
         mov %3,eax
     %else
         mov rax,%1
-        lxd %2,rax
+        ?lxd %2,rax
         and rax,__1
         mov %3,rax
     %endif
@@ -445,24 +445,24 @@ newType int,4,1
 
 ; or(src1,src2,dest)
 %macro __int.or 3
-    %if size(%3) == 1
+    %if ?size(%3) == 1
         mov al,%1
-        lxd %2,al
+        ?lxd %2,al
         or al,__1
         mov %3,al
-    %elif size(%3) == 2
+    %elif ?size(%3) == 2
         mov ax,%1
-        lxd %2,ax
+        ?lxd %2,ax
         or ax,__1
         mov %3,ax
-    %elif size(%3) == 4
+    %elif ?size(%3) == 4
         mov eax,%1
-        lxd %2,eax
+        ?lxd %2,eax
         or eax,__1
         mov %3,eax
     %else
         mov rax,%1
-        lxd %2,rax
+        ?lxd %2,rax
         or rax,__1
         mov %3,rax
     %endif
@@ -474,10 +474,10 @@ newType int,4,1
 %define __int.band __bool.band
 
 %macro __int.mod 3
-    %if size(%3) == 1
+    %if ?size(%3) == 1
         mov al,%1
         cbw
-        lxd %2,al
+        ?lxd %2,al
         %if %isnum(%2)
             mov bl,%2
             idiv bl
@@ -489,10 +489,10 @@ newType int,4,1
         add ah,__1
         %%byteIsPos:
         mov %3,ah
-    %elif size(%3) == 2
+    %elif ?size(%3) == 2
         mov ax,%1
         cwd
-        lxd %2,ax
+        ?lxd %2,ax
         %if %isnum(%2)
             mov bx,%2
             idiv bx
@@ -504,10 +504,10 @@ newType int,4,1
         add dx,__1
         %%wordIsPos:
         mov %3,dx
-    %elif size(%3)==4
+    %elif ?size(%3)==4
         mov eax,%1
         cdq
-        lxd %2,eax
+        ?lxd %2,eax
         %if %isnum(%2)
             mov ebx,%2
             idiv ebx
@@ -522,7 +522,7 @@ newType int,4,1
     %else
         mov rax,%1
         cqo
-        lxd %2,rax
+        ?lxd %2,rax
         %if %isnum(%2)
             mov rbx,%2
             idiv rbx

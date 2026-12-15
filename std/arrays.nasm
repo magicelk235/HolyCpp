@@ -1,7 +1,7 @@
 ; strip array index suffix from token, return base ref name
-; removeIndex(token) -> ref
-%macro removeIndex 1
-    findInToken %1,[
+; ?removeIndex(token) -> ref
+%macro ?removeIndex 1
+    ?findInToken %1,[
     %if __1!=-1
         subToken %1,0,__1
     %else
@@ -9,9 +9,9 @@
     %endif
 %endmacro
 
-; splitIndex(token) -> ref, indexes
-%macro splitIndex 1
-    findInToken %1,[
+; ?splitIndex(token) -> ref, indexes
+%macro ?splitIndex 1
+    ?findInToken %1,[
     %assign %?start __1
     %if %?start == -1
         retm 0,0
@@ -23,18 +23,18 @@
 
     subToken %1,%?start+1,-2
 
-    splitToken __1,][
+    ?splitToken __1,][
     retm %?ref,%[__1]
 %endmacro
 
 ; if ref has array shape (first dim > 1) and is a pointer
-%define listPointer(ref) %eval(listIndex(shape(ref),0)>1&&depth(ref)>0)
+%define listPointer(ref) %eval(?listIndex(?shape(ref),0)>1&&?depth(ref)>0)
 
 ; generate instructions to calculate the offset of the index at a given index and returns the pointer and the array ref
-; getIndexOffset(index,ignored,usedReg,depthOffset)
-%macro getIndexOffset 4
+; ?getIndexOffset(index,ignored,usedReg,depthOffset)
+%macro ?getIndexOffset 4
 
-    splitIndex %1
+    ?splitIndex %1
     %xdefine %?ref __1
     %xdefine %?indexes __2
 
@@ -42,39 +42,39 @@
         %xdefine %?base addr(%?ref)
         %assign %?size 8
     %else
-        lra %?ref,%?index,"",0
+        ?lra %?ref,%?index,"",0
         %xdefine %?base __1
-        %assign %?size size(%?ref)
+        %assign %?size ?size(%?ref)
     %endif
     
     %assign %?usedReg 0
     %assign %?usedR 0
     %assign %?i 1
-    %rep listlen(%?indexes)
+    %rep ?listlen(%?indexes)
         %xdefine %?scaler 1
         %assign %?j %?i
-        %rep listlen(shape(%?ref))-%?i
-            %xdefine %?scaler %?scaler*listIndex(shape(%?ref),%?j)
+        %rep ?listlen(?shape(%?ref))-%?i
+            %xdefine %?scaler %?scaler*?listIndex(?shape(%?ref),%?j)
             %assign %?j+1
         %endrep
 
-        %xdefine %?index listIndex(%?indexes,%eval(%?i-1))
+        %xdefine %?index ?listIndex(%?indexes,%eval(%?i-1))
 
         %ifnum %?index
             %xdefine %?base %?base+%eval(%?size*%?index*%?scaler)
         %else
-            %if isReg(%3)&&!%?usedReg
-                %xdefine r reg(8,%[group(%3)])
+            %if ?isReg(%3)&&!%?usedReg
+                %xdefine r ?reg(8,%[?group(%3)])
                 %assign %?usedReg 1
             %else
-                resr %2,%?base
+                ?resr %2,%?base
             %endif
-            lsd %?index,r
+            ?lsd %?index,r
             %xdefine %?indexPtr __1
             %xdefine %?indexSize __2
-            isInputSigned %?index
-            movSize r,%?indexPtr,8,%?indexSize,__1
-            %if !isPow2(%?size*%?scaler)
+            ?isInputSigned %?index
+            ?movSize r,%?indexPtr,8,%?indexSize,__1
+            %if !?isPow2(%?size*%?scaler)
                 imul r,%?size*%?scaler
                 olea r,[%?base+%[r]]
             %elif %?size*%?scaler>8
@@ -87,54 +87,54 @@
         %endif
         %assign %?i %?i+1
     %endrep
-    %if (depth(%?ref)-%4) > 0
+    %if (?depth(%?ref)-%4) > 0
         %if %?usedR
             omov r,[%?base]
         %else
-            %if isReg(%3)
-                %xdefine r reg(8,%[group(%3)])
+            %if ?isReg(%3)
+                %xdefine r ?reg(8,%[?group(%3)])
             %else
-                resr %2,%?base
+                ?resr %2,%?base
             %endif
             omov r,[%?base]
         %endif
-        %rep depth(%?ref)-%3-1
+        %rep ?depth(%?ref)-%3-1
             omov r,[r]
         %endrep
-        retm r,size(%?ref)
+        retm r,?size(%?ref)
     %else
-        retm %?base,size(%?ref)
+        retm %?base,?size(%?ref)
     %endif
 %endmacro
 
 ; 1 if token is a ref with an index suffix (ref[i])
-%define isTokenIndex(x) isRef(x)&&!isDirectRef(x)
+%define ?isTokenIndex(x) ?isRef(x)&&!?isDirectRef(x)
 
-; isTokenArray(token) -> bool (contains ":")
-%macro isTokenArray 1
-    findInToken %1,:
+; ?isTokenArray(token) -> bool (contains ":")
+%macro ?isTokenArray 1
+    ?findInToken %1,:
     retm %eval(__1!=-1)
 %endmacro
 
-; splitArrayToElements(arrayConst) -> elements
-%macro splitArrayToElements 1
+; ?splitArrayToElements(arrayConst) -> elements
+%macro ?splitArrayToElements 1
     replaceToken %1,[,""
     replaceToken __1,],""
-    splitToken __1,:
+    ?splitToken __1,:
     retm __1
 %endmacro
 
 
 
 ; count elements in array literal [a:b:c]
-; countElements(arrayLiteral) -> count
-%macro countElements 1
+; ?countElements(arrayLiteral) -> count
+%macro ?countElements 1
     %assign %?count 1
     %assign %?stack 0
 
     %assign %?stringType 0
 
-    toStr %1
+    ?toStr %1
     %define %?array __1
     %substr %?array %?array 2,%eval(%strlen(%?array)-1)
     
@@ -142,7 +142,7 @@
 
     %rep %strlen(%?array)
         %substr %?sub %?array %?i,1
-        updateStringType %?sub,%?stringType
+        ?updateStringType %?sub,%?stringType
         %assign %?stringType __1
         %if !%?stringType
             %ifidn %?sub,"["
@@ -166,13 +166,13 @@
 %endmacro
 
 ; get first element from array literal
-; getArrayFirstElement(arrayLiteral) -> element
-%macro getArrayFirstElement 1
+; ?getArrayFirstElement(arrayLiteral) -> element
+%macro ?getArrayFirstElement 1
     %assign %?stack 0
 
     %assign %?stringType 0
 
-    toStr %1
+    ?toStr %1
     %define %?array __1
     %substr %?array %?array 2,%eval(%strlen(%?array)-1)
     %xdefine %?element %?array
@@ -180,7 +180,7 @@
 
     %rep %strlen(%?array)
         %substr %?sub %?array %?i,1
-        updateStringType %?sub,%?stringType
+        ?updateStringType %?sub,%?stringType
         %assign %?stringType __1
         %if !%?stringType
             %ifidn %?sub,"["
@@ -205,9 +205,9 @@
 %endmacro
 
 ; extract shape list from nested array literal
-; getArrayShape(arrayLiteral) -> shapeList
-%macro getArrayShape 1
-    toStr %1
+; ?getArrayShape(arrayLiteral) -> shapeList
+%macro ?getArrayShape 1
+    ?toStr %1
     %xdefine %?array __1
 
     ; gets the dim of the array
@@ -216,7 +216,7 @@
     %assign %?stringType 0
     %rep 100000
         %substr %?sub %?array %?i,1
-        updateStringType %?sub,%?stringType
+        ?updateStringType %?sub,%?stringType
         %assign %?stringType __1
         %if !%?stringType
             %ifidn %?sub,"["
@@ -228,11 +228,11 @@
         %assign %?i %?i+1
     %endrep
 
-    newList %?shape
+    ?newList %?shape
     %rep %?dim
-        countElements %?array
-        listpush %?shape,__1
-        getArrayFirstElement %?array
+        ?countElements %?array
+        ?listpush %?shape,__1
+        ?getArrayFirstElement %?array
         %xdefine %?array __1
     %endrep
     retm %?shape
