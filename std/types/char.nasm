@@ -25,7 +25,7 @@
 ; .and *
 ; .shr *
 ; .shl *
-%define __bool.set __unint.set
+%define __char.set __unint.set
 %define __char.cmp __unint.cmp
 %define __char.equ __unint.equ
 %define __char.nequ __unint.nequ
